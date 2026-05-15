@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analyse Nutritionnelle — Étudiants Universitaires</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:#f8f9fa;color:#1a1a1a;min-height:100vh}
+.header{background:#fff;border-bottom:1px solid #e5e7eb;padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:16px;font-weight:600;color:#111}
+.header p{font-size:12px;color:#6b7280;margin-top:2px}
+.badge{font-size:11px;padding:4px 10px;border-radius:20px;background:#f0fdf4;color:#166534;font-weight:500;border:1px solid #bbf7d0}
+.container{max-width:1100px;margin:0 auto;padding:1.5rem}
+.tabs{display:flex;gap:4px;background:#f3f4f6;border-radius:10px;padding:4px;margin-bottom:1.5rem}
+.tab{flex:1;padding:8px;border:none;background:transparent;border-radius:7px;font-size:13px;font-weight:500;color:#6b7280;cursor:pointer;transition:all .2s}
+.tab.active{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.tab:hover:not(.active){color:#111}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:1.5rem}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.5rem}
+.card{background:#fff;border-radius:12px;border:1px solid #e5e7eb;padding:1.25rem}
+.stat-card{background:#fff;border-radius:10px;border:1px solid #e5e7eb;padding:1rem}
+.stat-label{font-size:11px;color:#6b7280;font-weight:500;margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em}
+.stat-value{font-size:26px;font-weight:600;color:#111;line-height:1}
+.stat-sub{font-size:11px;color:#9ca3af;margin-top:4px}
+.card-title{font-size:14px;font-weight:600;color:#111;margin-bottom:4px}
+.card-sub{font-size:12px;color:#9ca3af;margin-bottom:1rem}
+canvas-wrap{position:relative;width:100%}
+.cluster-card{border-radius:12px;border:1px solid #e5e7eb;padding:1.25rem;background:#fff}
+.cluster-tag{display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500;margin-bottom:10px}
+.cluster-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.cluster-stat{background:#f9fafb;border-radius:8px;padding:8px 10px}
+.cluster-stat-label{font-size:10px;color:#9ca3af;margin-bottom:2px}
+.cluster-stat-val{font-size:15px;font-weight:600;color:#111}
+.insight-item{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #f3f4f6}
+.insight-item:last-child{border-bottom:none}
+.insight-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px}
+.insight-text{font-size:13px;color:#374151;line-height:1.6}
+.insight-title{font-size:13px;font-weight:600;color:#111;margin-bottom:2px}
+.legend-dot{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:5px}
+.legend-row{display:flex;align-items:center;font-size:12px;color:#6b7280;gap:16px;flex-wrap:wrap;margin-top:10px}
+.tab-content{display:none}
+.tab-content.active{display:block}
+.footer{text-align:center;padding:2rem;font-size:12px;color:#9ca3af;border-top:1px solid #e5e7eb;margin-top:2rem}
+@media(max-width:700px){
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .grid-3{grid-template-columns:1fr}
+  .cluster-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Analyse Nutritionnelle — Étudiants Universitaires</h1>
+    <p>Science alimentaire · Données anonymisées · K-Means Clustering</p>
+  </div>
+  <span class="badge">88 étudiants · 2025</span>
+</div>
+
+<div class="container">
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('overview')">Vue globale</button>
+  <button class="tab" onclick="switchTab('clusters')">Clusters K-Means</button>
+  <button class="tab" onclick="switchTab('macros')">Macronutriments</button>
+  <button class="tab" onclick="switchTab('insights')">Conclusions</button>
+</div>
+
+<!-- TAB 1: Overview -->
+<div id="tab-overview" class="tab-content active">
+  <div class="grid-4">
+    <div class="stat-card">
+      <div class="stat-label">Étudiants</div>
+      <div class="stat-value">88</div>
+      <div class="stat-sub">71 femmes · 17 hommes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">IMC moyen</div>
+      <div class="stat-value">24.4</div>
+      <div class="stat-sub">Proche surpoids léger</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">AET — Normal</div>
+      <div class="stat-value">1 968</div>
+      <div class="stat-sub">kcal/jour en moyenne</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">AET — Ramadan</div>
+      <div class="stat-value" style="color:#059669">2 095</div>
+      <div class="stat-sub">kcal/jour ▲ +6.5%</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Répartition IMC</div>
+      <div class="card-sub">Classification selon OMS</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        <span style="font-size:11px;padding:3px 10px;border-radius:20px;background:#eff6ff;color:#1d4ed8">Insuffisance 7</span>
+        <span style="font-size:11px;padding:3px 10px;border-radius:20px;background:#f0fdf4;color:#166534">Normal 47</span>
+        <span style="font-size:11px;padding:3px 10px;border-radius:20px;background:#fffbeb;color:#92400e">Surpoids 16</span>
+        <span style="font-size:11px;padding:3px 10px;border-radius:20px;background:#fef2f2;color:#991b1b">Obésité 18</span>
+      </div>
+      <div style="position:relative;height:220px"><canvas id="imcPie" role="img" aria-label="Répartition IMC">Normal 47, Obésité 18, Surpoids 16, Insuffisance 7.</canvas></div>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#22c55e"></span>Normal (53%)</span>
+        <span><span class="legend-dot" style="background:#ef4444"></span>Obésité (21%)</span>
+        <span><span class="legend-dot" style="background:#f59e0b"></span>Surpoids (18%)</span>
+        <span><span class="legend-dot" style="background:#3b82f6"></span>Insuffisance (8%)</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">IMC selon le sexe</div>
+      <div class="card-sub">Comparaison homme / femme</div>
+      <div style="position:relative;height:160px;margin-bottom:1rem"><canvas id="sexeBar" role="img" aria-label="IMC par sexe">Homme 25.1, Femme 24.2.</canvas></div>
+      <div class="card-title" style="margin-top:1rem">Âge des participants</div>
+      <div class="card-sub">Distribution par âge</div>
+      <div style="position:relative;height:140px"><canvas id="ageBar" role="img" aria-label="Distribution âge">19-28 ans.</canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: Clusters -->
+<div id="tab-clusters" class="tab-content">
+  <div class="grid-3" style="margin-bottom:1.5rem">
+    <div class="cluster-card" style="border-left:4px solid #ef4444">
+      <span class="cluster-tag" style="background:#fef2f2;color:#991b1b">Cluster 1 — 26 étudiants</span>
+      <div class="card-title">Surpoids / Obésité</div>
+      <div style="font-size:12px;color:#6b7280;margin-top:4px;line-height:1.6">IMC élevé + DET élevée. Apports insuffisants vs besoins — profil à risque nutritionnel.</div>
+      <div class="cluster-grid">
+        <div class="cluster-stat"><div class="cluster-stat-label">IMC moyen</div><div class="cluster-stat-val" style="color:#ef4444">30.0</div></div>
+        <div class="cluster-stat"><div class="cluster-stat-label">AET Normal</div><div class="cluster-stat-val">1 945</div></div>
+        <div class="cluster-stat"><div class="cluster-stat-label">AET Ramadan</div><div class="cluster-stat-val">2 111</div></div>
+        <div class="cluster-stat"><div class="cluster-stat-label">DET moyen</div><div class="cluster-stat-val">2 744</div></div>
+      </div>
+    </div>
+    <div class="cluster-card" style="border-left:4px solid #3b82f6">
+      <span class="cluster-tag" style="background:#eff6ff;color:#1d4ed8">Cluster 2 — 35 étudiants</span>
+      <div class="card-title">IMC normal, faible AET</div>
+      <div style="font-size:12px;color:#6b7280;margin-top:4px;line-height:1.6">Sous-alimentation chronique. Ramadan ne change pas le comportement — apports stables mais insuffisants.</div>
+      <div class="cluster-grid">
+        <div class="cluster-stat"><div class="cluster-stat-label">IMC moyen</div><div class="cluster-stat-val" style="color:#22c55e">22.1</div></div>
+        <div class="cluster-stat"><div class="cluster-stat-label">AET Normal</div><div class="cluster-stat-val">1 540</div></div>
+        <div class="cluster-stat"><div class="cluster-stat-label">AET Ramadan</div><div class="cluster-stat-val">1 541</div></div>
+        <div class="cluster-stat"><div class="cluster-stat-label">DET moyen</div><div class="cluster-stat-val">2 111</div></div>
+      </div>
+    </div>
+    <div class="cluster-card" style="border-left:4px solid #10b981">
+      <span class="cluster-tag" style="background:#f0fdf4;color:#166534">Cluster 3 — 27 étudiants</span>
+      <div class="card-title">IMC normal, AET élevé</div>
+      <div style="font-size:12px;color:#6b7280;margin-top:4px;line-height:1.6">Apports élevés mais IMC sain — métabolisme actif. Ramadan augmente encore les apports de +10%.</div>
+      <div class="cluster-grid">
+        <div class="cluster-stat"><div class="cluster-stat-label">IMC moyen</div><div class="cluster-stat-val" style="color:#22c55e">21.9</div></div>
+        <div class="cluster-stat"><div class="cluster-stat-label">AET Normal</div><div class="cluster-stat-val">2 545</div></div>
+        <div class="cluster-stat"><div class="cluster-stat-label">AET Ramadan</div><div class="cluster-stat-val">2 800</div></div>
+        <div class="cluster-stat"><div class="cluster-stat-label">DET moyen</div><div class="cluster-stat-val">2 214</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Scatter plot — IMC vs AET Normal</div>
+      <div class="card-sub">Chaque point = un étudiant, coloré par cluster</div>
+      <div class="legend-row" style="margin-bottom:10px">
+        <span><span class="legend-dot" style="background:#ef4444;border-radius:50%"></span>C1</span>
+        <span><span class="legend-dot" style="background:#3b82f6;border-radius:50%"></span>C2</span>
+        <span><span class="legend-dot" style="background:#10b981;border-radius:50%"></span>C3</span>
+      </div>
+      <div style="position:relative;height:260px"><canvas id="scatterChart" role="img" aria-label="Scatter IMC vs AET">88 points.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">AET Normal vs Ramadan par cluster</div>
+      <div class="card-sub">Comparaison des apports énergétiques</div>
+      <div class="legend-row" style="margin-bottom:10px">
+        <span><span class="legend-dot" style="background:#3b82f6"></span>Normal</span>
+        <span><span class="legend-dot" style="background:#10b981"></span>Ramadan</span>
+      </div>
+      <div style="position:relative;height:260px"><canvas id="clusterCompare" role="img" aria-label="AET par cluster">C1, C2, C3.</canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: Macros -->
+<div id="tab-macros" class="tab-content">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Protéines · Lipides · Glucides</div>
+      <div class="card-sub">Apports moyens — Normal vs Ramadan (kcal)</div>
+      <div style="position:relative;height:280px"><canvas id="macroBar" role="img" aria-label="Macronutriments">Protéines, Lipides, Glucides.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Composition de l'AET — Période normale</div>
+      <div class="card-sub">Répartition macronutriments (%)</div>
+      <div style="position:relative;height:220px"><canvas id="macroPie" role="img" aria-label="Composition AET">Protéines 16%, Lipides 37%, Glucides 47%.</canvas></div>
+      <div class="legend-row">
+        <span><span class="legend-dot" style="background:#3b82f6"></span>Protéines 16%</span>
+        <span><span class="legend-dot" style="background:#f59e0b"></span>Lipides 37%</span>
+        <span><span class="legend-dot" style="background:#10b981"></span>Glucides 47%</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Apports vs Dépenses énergétiques</div>
+    <div class="card-sub">Comparaison AET et DET par sexe — période normale</div>
+    <div style="position:relative;height:240px"><canvas id="aetDetBar" role="img" aria-label="AET vs DET">Homme et Femme.</canvas></div>
+  </div>
+</div>
+
+<!-- TAB 4: Insights -->
+<div id="tab-insights" class="tab-content">
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:1rem">Conclusions principales</div>
+      <div class="insight-item">
+        <div class="insight-icon" style="background:#fef2f2">📈</div>
+        <div><div class="insight-title">Ramadan augmente les apports</div><div class="insight-text">Contrairement aux attentes, l'AET Ramadan dépasse l'AET normal de +6.5%. Les étudiants compensent pendant les repas nocturnes.</div></div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon" style="background:#eff6ff">⚠️</div>
+        <div><div class="insight-title">39% en surpoids ou obésité</div><div class="insight-text">53% ont un IMC normal, mais 39% sont en surpoids ou obésité — prévalence préoccupante chez les 19–28 ans.</div></div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon" style="background:#f0fdf4">🔬</div>
+        <div><div class="insight-title">3 profils distincts identifiés</div><div class="insight-text">K-Means révèle 3 groupes : surpoids (30%), sous-alimentés normaux (40%), et forts consommateurs normaux (30%).</div></div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon" style="background:#fffbeb">👥</div>
+        <div><div class="insight-title">Différence homme / femme</div><div class="insight-text">Les hommes ont un IMC moyen supérieur (25.1 vs 24.2) et consomment plus de calories — cohérent avec leur DET plus élevée.</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="margin-bottom:1rem">Recommandations</div>
+      <div class="insight-item">
+        <div class="insight-icon" style="background:#fef2f2">🎯</div>
+        <div><div class="insight-title">Cluster 1 — Priorité</div><div class="insight-text">Sensibilisation à l'équilibre calorique. Ces étudiants consomment insuffisamment malgré un IMC élevé — risque métabolique.</div></div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon" style="background:#eff6ff">💡</div>
+        <div><div class="insight-title">Cluster 2 — Sous-alimentation</div><div class="insight-text">Programme d'éducation nutritionnelle pour augmenter les apports. Ces étudiants mangent trop peu par rapport à leurs besoins.</div></div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon" style="background:#f0fdf4">✅</div>
+        <div><div class="insight-title">Cluster 3 — Profil favorable</div><div class="insight-text">IMC sain malgré des apports élevés. Surveiller l'évolution sur le long terme mais pas d'intervention urgente.</div></div>
+      </div>
+      <div class="insight-item">
+        <div class="insight-icon" style="background:#fffbeb">🌙</div>
+        <div><div class="insight-title">Impact Ramadan</div><div class="insight-text">Proposer des guidelines nutritionnelles spécifiques au Ramadan pour les étudiants, surtout le Cluster 1.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div class="footer">Analyse réalisée dans le cadre d'un projet de Science Alimentaire · Données anonymisées · 2025</div>
+
+<script>
+const DATA = [{"id": 1, "sexe": "femme", "age": 22.0, "imc": 21.0, "prot_n": 168.0, "lip_n": 286.0, "gluc_n": 539.0, "aet_n": 993.0, "prot_r": 396.0, "lip_r": 381.0, "gluc_r": 892.0, "aet_r": 1669.0, "det_r": 2217.65, "det_n": 2021.98, "cluster": 2}, {"id": 2, "sexe": "femme", "age": 22.0, "imc": 22.0, "prot_n": 201.0, "lip_n": 629.0, "gluc_n": 956.0, "aet_n": 1786.0, "prot_r": 827.0, "lip_r": 1217.0, "gluc_r": 2424.0, "aet_r": 4468.0, "det_r": 2242.64, "det_n": 2044.76, "cluster": 3}, {"id": 3, "sexe": "femme", "age": 20.0, "imc": 18.0, "prot_n": 157.0, "lip_n": 389.0, "gluc_n": 514.0, "aet_n": 1060.0, "prot_r": 245.0, "lip_r": 302.0, "gluc_r": 673.0, "aet_r": 1220.0, "det_r": 1992.74, "det_n": 1816.91, "cluster": 2}, {"id": 4, "sexe": "femme", "age": 22.0, "imc": 30.0, "prot_n": 309.0, "lip_n": 620.0, "gluc_n": 1084.0, "aet_n": 2013.0, "prot_r": 511.0, "lip_r": 1211.0, "gluc_r": 1901.0, "aet_r": 3623.0, "det_r": 2792.42, "det_n": 2546.03, "cluster": 1}, {"id": 5, "sexe": "femme", "age": 20.0, "imc": 26.0, "prot_n": 196.0, "lip_n": 681.0, "gluc_n": 647.0, "aet_n": 1524.0, "prot_r": 329.0, "lip_r": 300.0, "gluc_r": 377.0, "aet_r": 1006.0, "det_r": 2817.41, "det_n": 2568.82, "cluster": 1}, {"id": 6, "sexe": "femme", "age": 23.0, "imc": 24.0, "prot_n": 196.0, "lip_n": 514.0, "gluc_n": 740.0, "aet_n": 1450.0, "prot_r": 230.0, "lip_r": 617.0, "gluc_r": 720.0, "aet_r": 1567.0, "det_r": 2342.6, "det_n": 2135.9, "cluster": 2}, {"id": 7, "sexe": "femme", "age": 21.0, "imc": 31.0, "prot_n": 355.0, "lip_n": 905.0, "gluc_n": 907.0, "aet_n": 2167.0, "prot_r": 258.0, "lip_r": 747.0, "gluc_r": 653.0, "aet_r": 1658.0, "det_r": 2717.45, "det_n": 2477.68, "cluster": 1}, {"id": 8, "sexe": "femme", "age": 20.0, "imc": 20.0, "prot_n": 553.0, "lip_n": 1089.0, "gluc_n": 966.0, "aet_n": 2608.0, "prot_r": 311.0, "lip_r": 679.0, "gluc_r": 600.0, "aet_r": 1590.0, "det_r": 2317.61, "det_n": 2113.11, "cluster": 2}, {"id": 9, "sexe": "femme", "age": 22.0, "imc": 26.0, "prot_n": 230.0, "lip_n": 564.0, "gluc_n": 1036.0, "aet_n": 1830.0, "prot_r": 230.0, "lip_r": 843.0, "gluc_r": 874.0, "aet_r": 1947.0, "det_r": 2642.48, "det_n": 2409.32, "cluster": 2}, {"id": 10, "sexe": "femme", "age": 22.0, "imc": 20.0, "prot_n": 220.0, "lip_n": 476.0, "gluc_n": 640.0, "aet_n": 1336.0, "prot_r": 295.0, "lip_r": 1284.0, "gluc_r": 701.0, "aet_r": 2280.0, "det_r": 2092.7, "det_n": 1908.05, "cluster": 2}, {"id": 11, "sexe": "femme", "age": 20.0, "imc": 25.0, "prot_n": 157.0, "lip_n": 264.0, "gluc_n": 724.0, "aet_n": 1145.0, "prot_r": 261.0, "lip_r": 495.0, "gluc_r": 554.0, "aet_r": 1310.0, "det_r": 2492.54, "det_n": 2272.61, "cluster": 2}, {"id": 12, "sexe": "femme", "age": 20.0, "imc": 22.0, "prot_n": 241.0, "lip_n": 663.0, "gluc_n": 608.0, "aet_n": 1512.0, "prot_r": 301.0, "lip_r": 530.0, "gluc_r": 697.0, "aet_r": 1528.0, "det_r": 2317.61, "det_n": 2113.11, "cluster": 2}, {"id": 13, "sexe": "femme", "age": 20.0, "imc": 26.0, "prot_n": 251.0, "lip_n": 766.0, "gluc_n": 1061.0, "aet_n": 2078.0, "prot_r": 273.0, "lip_r": 741.0, "gluc_r": 737.0, "aet_r": 1751.0, "det_r": 2592.5, "det_n": 2363.75, "cluster": 2}, {"id": 14, "sexe": "femme", "age": 21.0, "imc": 36.0, "prot_n": 270.0, "lip_n": 1036.0, "gluc_n": 1186.0, "aet_n": 2492.0, "prot_r": 225.0, "lip_r": 858.0, "gluc_r": 795.0, "aet_r": 1878.0, "det_r": 3267.23, "det_n": 2978.94, "cluster": 1}, {"id": 15, "sexe": "femme", "age": 20.0, "imc": 23.0, "prot_n": 135.0, "lip_n": 239.0, "gluc_n": 347.0, "aet_n": 721.0, "prot_r": 261.0, "lip_r": 486.0, "gluc_r": 1400.0, "aet_r": 2147.0, "det_r": 2367.59, "det_n": 2158.68, "cluster": 2}, {"id": 16, "sexe": "femme", "age": 22.0, "imc": 31.0, "prot_n": 175.0, "lip_n": 198.0, "gluc_n": 544.0, "aet_n": 917.0, "prot_r": 152.0, "lip_r": 1053.0, "gluc_r": 367.0, "aet_r": 1572.0, "det_r": 3217.25, "det_n": 2933.38, "cluster": 1}, {"id": 17, "sexe": "femme", "age": 22.0, "imc": 27.0, "prot_n": 171.0, "lip_n": 379.0, "gluc_n": 661.0, "aet_n": 1211.0, "prot_r": 182.0, "lip_r": 578.0, "gluc_r": 474.0, "aet_r": 1234.0, "det_r": 2517.53, "det_n": 2295.4, "cluster": 2}, {"id": 18, "sexe": "femme", "age": 21.0, "imc": 22.0, "prot_n": 216.0, "lip_n": 795.0, "gluc_n": 769.0, "aet_n": 1780.0, "prot_r": 233.0, "lip_r": 462.0, "gluc_r": 849.0, "aet_r": 1544.0, "det_r": 2342.6, "det_n": 2135.9, "cluster": 2}, {"id": 19, "sexe": "femme", "age": 21.0, "imc": 27.0, "prot_n": 69.0, "lip_n": 552.0, "gluc_n": 178.0, "aet_n": 799.0, "prot_r": 696.0, "lip_r": 1326.0, "gluc_r": 305.0, "aet_r": 2327.0, "det_r": 2542.52, "det_n": 2318.18, "cluster": 2}, {"id": 20, "sexe": "femme", "age": 20.0, "imc": 28.0, "prot_n": 232.0, "lip_n": 679.0, "gluc_n": 969.0, "aet_n": 1880.0, "prot_r": 318.0, "lip_r": 618.0, "gluc_r": 1475.0, "aet_r": 2411.0, "det_r": 2617.49, "det_n": 2386.54, "cluster": 1}, {"id": 21, "sexe": "femme", "age": 23.0, "imc": 17.0, "prot_n": 377.0, "lip_n": 488.0, "gluc_n": 900.0, "aet_n": 1765.0, "prot_r": 404.0, "lip_r": 496.0, "gluc_r": 1079.0, "aet_r": 1979.0, "det_r": 1967.75, "det_n": 1794.12, "cluster": 2}, {"id": 22, "sexe": "femme", "age": 21.0, "imc": 22.0, "prot_n": 185.0, "lip_n": 556.0, "gluc_n": 293.0, "aet_n": 1034.0, "prot_r": 105.0, "lip_r": 342.0, "gluc_r": 233.0, "aet_r": 680.0, "det_r": 2092.7, "det_n": 1908.05, "cluster": 2}, {"id": 23, "sexe": "femme", "age": 20.0, "imc": 21.0, "prot_n": 180.0, "lip_n": 270.0, "gluc_n": 717.0, "aet_n": 1167.0, "prot_r": 322.0, "lip_r": 686.0, "gluc_r": 548.0, "aet_r": 1556.0, "det_r": 2117.69, "det_n": 1930.83, "cluster": 2}, {"id": 24, "sexe": "femme", "age": 21.0, "imc": 23.0, "prot_n": 194.0, "lip_n": 345.0, "gluc_n": 927.0, "aet_n": 1466.0, "prot_r": 197.0, "lip_r": 362.0, "gluc_r": 782.0, "aet_r": 1341.0, "det_r": 2317.61, "det_n": 2113.11, "cluster": 2}, {"id": 25, "sexe": "femme", "age": 21.0, "imc": 24.0, "prot_n": 1373.0, "lip_n": 1287.0, "gluc_n": 2152.0, "aet_n": 4812.0, "prot_r": 495.0, "lip_r": 949.0, "gluc_r": 867.0, "aet_r": 2311.0, "det_r": 2492.54, "det_n": 2272.61, "cluster": 3}, {"id": 26, "sexe": "femme", "age": 20.0, "imc": 29.0, "prot_n": 765.0, "lip_n": 2279.0, "gluc_n": 800.0, "aet_n": 3844.0, "prot_r": 481.0, "lip_r": 1290.0, "gluc_r": 1794.0, "aet_r": 3565.0, "det_r": 2792.42, "det_n": 2546.03, "cluster": 3}, {"id": 27, "sexe": "femme", "age": 22.0, "imc": 25.0, "prot_n": 195.0, "lip_n": 693.0, "gluc_n": 779.0, "aet_n": 1667.0, "prot_r": 190.0, "lip_r": 860.0, "gluc_r": 392.0, "aet_r": 1442.0, "det_r": 2467.55, "det_n": 2249.83, "cluster": 2}, {"id": 28, "sexe": "femme", "age": 22.0, "imc": 24.0, "prot_n": 98.0, "lip_n": 237.0, "gluc_n": 401.0, "aet_n": 736.0, "prot_r": 179.0, "lip_r": 586.0, "gluc_r": 680.0, "aet_r": 1445.0, "det_r": 2442.56, "det_n": 2227.04, "cluster": 2}, {"id": 29, "sexe": "femme", "age": 22.0, "imc": 19.0, "prot_n": 210.0, "lip_n": 673.0, "gluc_n": 1055.0, "aet_n": 1938.0, "prot_r": 380.0, "lip_r": 494.0, "gluc_r": 2173.0, "aet_r": 3047.0, "det_r": 2217.65, "det_n": 2021.98, "cluster": 3}, {"id": 30, "sexe": "femme", "age": 24.0, "imc": 22.0, "prot_n": 262.0, "lip_n": 667.0, "gluc_n": 889.0, "aet_n": 1818.0, "prot_r": 396.0, "lip_r": 754.0, "gluc_r": 1757.0, "aet_r": 2907.0, "det_r": 2567.51, "det_n": 2340.96, "cluster": 3}, {"id": 31, "sexe": "femme", "age": 23.0, "imc": 23.0, "prot_n": 255.0, "lip_n": 1111.0, "gluc_n": 1498.0, "aet_n": 2864.0, "prot_r": 242.0, "lip_r": 317.0, "gluc_r": 542.0, "aet_r": 1101.0, "det_r": 2392.58, "det_n": 2181.47, "cluster": 2}, {"id": 32, "sexe": "femme", "age": 24.0, "imc": 21.0, "prot_n": 211.0, "lip_n": 846.0, "gluc_n": 1307.0, "aet_n": 2364.0, "prot_r": 101.0, "lip_r": 142.0, "gluc_r": 700.0, "aet_r": 943.0, "det_r": 2267.63, "det_n": 2067.54, "cluster": 2}, {"id": 33, "sexe": "femme", "age": 20.0, "imc": 24.0, "prot_n": 112.0, "lip_n": 275.0, "gluc_n": 511.0, "aet_n": 898.0, "prot_r": 309.0, "lip_r": 1165.0, "gluc_r": 1711.0, "aet_r": 3185.0, "det_r": 2392.58, "det_n": 2181.47, "cluster": 3}, {"id": 34, "sexe": "femme", "age": 20.0, "imc": 22.0, "prot_n": 305.0, "lip_n": 1265.0, "gluc_n": 1338.0, "aet_n": 2908.0, "prot_r": 279.0, "lip_r": 223.0, "gluc_r": 1778.0, "aet_r": 2280.0, "det_r": 2317.61, "det_n": 2113.11, "cluster": 3}, {"id": 35, "sexe": "femme", "age": 20.0, "imc": 21.0, "prot_n": 298.0, "lip_n": 1232.0, "gluc_n": 1364.0, "aet_n": 2894.0, "prot_r": 136.0, "lip_r": 606.0, "gluc_r": 1151.0, "aet_r": 1893.0, "det_r": 2192.66, "det_n": 1999.19, "cluster": 3}, {"id": 36, "sexe": "femme", "age": 20.0, "imc": 30.0, "prot_n": 127.0, "lip_n": 375.0, "gluc_n": 409.0, "aet_n": 911.0, "prot_r": 369.0, "lip_r": 536.0, "gluc_r": 1362.0, "aet_r": 2267.0, "det_r": 2842.4, "det_n": 2591.6, "cluster": 1}, {"id": 37, "sexe": "femme", "age": 21.0, "imc": 25.0, "prot_n": 356.0, "lip_n": 654.0, "gluc_n": 1396.0, "aet_n": 2406.0, "prot_r": 337.0, "lip_r": 1169.0, "gluc_r": 1257.0, "aet_r": 2763.0, "det_r": 2442.56, "det_n": 2227.04, "cluster": 3}, {"id": 38, "sexe": "femme", "age": 22.0, "imc": 23.0, "prot_n": 268.0, "lip_n": 790.0, "gluc_n": 1098.0, "aet_n": 2156.0, "prot_r": 694.0, "lip_r": 1307.0, "gluc_r": 1324.0, "aet_r": 3325.0, "det_r": 2292.62, "det_n": 2090.33, "cluster": 3}, {"id": 39, "sexe": "femme", "age": 22.0, "imc": 26.0, "prot_n": 501.0, "lip_n": 1993.0, "gluc_n": 1971.0, "aet_n": 4465.0, "prot_r": 201.0, "lip_r": 828.0, "gluc_r": 648.0, "aet_r": 1677.0, "det_r": 2642.48, "det_n": 2409.32, "cluster": 3}, {"id": 40, "sexe": "femme", "age": 22.0, "imc": 26.0, "prot_n": 333.0, "lip_n": 664.0, "gluc_n": 1097.0, "aet_n": 2094.0, "prot_r": 221.0, "lip_r": 627.0, "gluc_r": 439.0, "aet_r": 1287.0, "det_r": 2492.54, "det_n": 2272.61, "cluster": 2}, {"id": 41, "sexe": "femme", "age": 21.0, "imc": 31.0, "prot_n": 544.0, "lip_n": 876.0, "gluc_n": 1539.0, "aet_n": 2959.0, "prot_r": 433.0, "lip_r": 543.0, "gluc_r": 2363.0, "aet_r": 3339.0, "det_r": 2942.36, "det_n": 2682.74, "cluster": 1}, {"id": 42, "sexe": "femme", "age": 21.0, "imc": 20.0, "prot_n": 222.0, "lip_n": 641.0, "gluc_n": 1413.0, "aet_n": 2276.0, "prot_r": 394.0, "lip_r": 997.0, "gluc_r": 1883.0, "aet_r": 3274.0, "det_r": 2492.54, "det_n": 2272.61, "cluster": 3}, {"id": 43, "sexe": "femme", "age": 20.0, "imc": 21.0, "prot_n": 122.0, "lip_n": 415.0, "gluc_n": 303.0, "aet_n": 840.0, "prot_r": 183.0, "lip_r": 926.0, "gluc_r": 679.0, "aet_r": 1788.0, "det_r": 2292.62, "det_n": 2090.33, "cluster": 2}, {"id": 44, "sexe": "femme", "age": 21.0, "imc": 33.0, "prot_n": 318.0, "lip_n": 550.0, "gluc_n": 1121.0, "aet_n": 1989.0, "prot_r": 199.0, "lip_r": 329.0, "gluc_r": 313.0, "aet_r": 841.0, "det_r": 3292.22, "det_n": 3001.73, "cluster": 1}, {"id": 45, "sexe": "femme", "age": 21.0, "imc": 20.0, "prot_n": 223.0, "lip_n": 768.0, "gluc_n": 519.0, "aet_n": 1510.0, "prot_r": 489.0, "lip_r": 2018.0, "gluc_r": 1027.0, "aet_r": 3534.0, "det_r": 2292.62, "det_n": 2090.33, "cluster": 3}, {"id": 46, "sexe": "femme", "age": 21.0, "imc": 21.0, "prot_n": 272.0, "lip_n": 601.0, "gluc_n": 376.0, "aet_n": 1249.0, "prot_r": 155.0, "lip_r": 259.0, "gluc_r": 711.0, "aet_r": 1125.0, "det_r": 2142.68, "det_n": 1953.62, "cluster": 2}, {"id": 47, "sexe": "femme", "age": 20.0, "imc": 19.0, "prot_n": 263.0, "lip_n": 606.0, "gluc_n": 979.0, "aet_n": 1848.0, "prot_r": 279.0, "lip_r": 491.0, "gluc_r": 679.0, "aet_r": 1449.0, "det_r": 2217.65, "det_n": 2021.98, "cluster": 2}, {"id": 48, "sexe": "femme", "age": 21.0, "imc": 23.0, "prot_n": 251.0, "lip_n": 611.0, "gluc_n": 777.0, "aet_n": 1639.0, "prot_r": 294.0, "lip_r": 765.0, "gluc_r": 781.0, "aet_r": 1840.0, "det_r": 2342.6, "det_n": 2135.9, "cluster": 2}, {"id": 49, "sexe": "femme", "age": 22.0, "imc": 19.0, "prot_n": 225.0, "lip_n": 565.0, "gluc_n": 361.0, "aet_n": 1151.0, "prot_r": 437.0, "lip_r": 923.0, "gluc_r": 1035.0, "aet_r": 2395.0, "det_r": 2042.72, "det_n": 1862.48, "cluster": 2}, {"id": 50, "sexe": "femme", "age": 20.0, "imc": 22.0, "prot_n": 120.0, "lip_n": 566.0, "gluc_n": 728.0, "aet_n": 1414.0, "prot_r": 103.0, "lip_r": 305.0, "gluc_r": 616.0, "aet_r": 1024.0, "det_r": 2242.64, "det_n": 2044.76, "cluster": 2}, {"id": 51, "sexe": "femme", "age": 23.0, "imc": 18.0, "prot_n": 333.0, "lip_n": 725.0, "gluc_n": 1642.0, "aet_n": 2700.0, "prot_r": 518.0, "lip_r": 1268.0, "gluc_r": 920.0, "aet_r": 2706.0, "det_r": 2217.65, "det_n": 2021.98, "cluster": 3}, {"id": 52, "sexe": "femme", "age": 21.0, "imc": 19.0, "prot_n": 371.0, "lip_n": 843.0, "gluc_n": 776.0, "aet_n": 1990.0, "prot_r": 260.0, "lip_r": 369.0, "gluc_r": 1367.0, "aet_r": 1996.0, "det_r": 2092.7, "det_n": 1908.05, "cluster": 2}, {"id": 53, "sexe": "femme", "age": 24.0, "imc": 33.0, "prot_n": 290.0, "lip_n": 1286.0, "gluc_n": 1123.0, "aet_n": 2699.0, "prot_r": 318.0, "lip_r": 1036.0, "gluc_r": 1474.0, "aet_r": 2828.0, "det_r": 3042.32, "det_n": 2773.88, "cluster": 1}, {"id": 54, "sexe": "femme", "age": 28.0, "imc": 17.0, "prot_n": 142.0, "lip_n": 590.0, "gluc_n": 1120.0, "aet_n": 1852.0, "prot_r": 269.0, "lip_r": 395.0, "gluc_r": 774.0, "aet_r": 1438.0, "det_r": 1892.78, "det_n": 1725.77, "cluster": 2}, {"id": 55, "sexe": "femme", "age": 21.0, "imc": 23.0, "prot_n": 255.0, "lip_n": 435.0, "gluc_n": 675.0, "aet_n": 1365.0, "prot_r": 406.0, "lip_r": 422.0, "gluc_r": 737.0, "aet_r": 1565.0, "det_r": 2417.57, "det_n": 2204.26, "cluster": 2}, {"id": 56, "sexe": "femme", "age": 20.0, "imc": 23.0, "prot_n": 229.0, "lip_n": 246.0, "gluc_n": 358.0, "aet_n": 833.0, "prot_r": 393.0, "lip_r": 2072.0, "gluc_r": 1557.0, "aet_r": 4022.0, "det_r": 2117.69, "det_n": 1930.83, "cluster": 3}, {"id": 57, "sexe": "femme", "age": 22.0, "imc": 22.0, "prot_n": 151.0, "lip_n": 448.0, "gluc_n": 400.0, "aet_n": 999.0, "prot_r": 118.0, "lip_r": 207.0, "gluc_r": 530.0, "aet_r": 855.0, "det_r": 2317.61, "det_n": 2113.11, "cluster": 2}, {"id": 58, "sexe": "femme", "age": 20.0, "imc": 26.0, "prot_n": 196.0, "lip_n": 681.0, "gluc_n": 647.0, "aet_n": 1524.0, "prot_r": 329.0, "lip_r": 300.0, "gluc_r": 377.0, "aet_r": 1006.0, "det_r": 2817.41, "det_n": 2568.82, "cluster": 1}, {"id": 59, "sexe": "femme", "age": 22.0, "imc": 21.0, "prot_n": 353.0, "lip_n": 1291.0, "gluc_n": 1511.0, "aet_n": 3155.0, "prot_r": 205.0, "lip_r": 393.0, "gluc_r": 421.0, "aet_r": 1019.0, "det_r": 2442.56, "det_n": 2227.04, "cluster": 2}, {"id": 60, "sexe": "homme", "age": 20.0, "imc": 19.0, "prot_n": 347.0, "lip_n": 319.0, "gluc_n": 451.0, "aet_n": 1117.0, "prot_r": 413.0, "lip_r": 1455.0, "gluc_r": 560.0, "aet_r": 2428.0, "det_r": 2662.88, "det_n": 2427.92, "cluster": 2}, {"id": 61, "sexe": "homme", "age": 22.0, "imc": 22.0, "prot_n": 584.0, "lip_n": 672.0, "gluc_n": 1740.0, "aet_n": 2996.0, "prot_r": 495.0, "lip_r": 1246.0, "gluc_r": 1773.0, "aet_r": 3514.0, "det_r": 2714.9, "det_n": 2475.35, "cluster": 3}, {"id": 62, "sexe": "homme", "age": 24.0, "imc": 22.0, "prot_n": 585.0, "lip_n": 1300.0, "gluc_n": 1568.0, "aet_n": 3453.0, "prot_r": 498.0, "lip_r": 570.0, "gluc_r": 1273.0, "aet_r": 2341.0, "det_r": 2896.97, "det_n": 2641.36, "cluster": 3}, {"id": 63, "sexe": "femme", "age": 24.0, "imc": 20.0, "prot_n": 436.0, "lip_n": 1472.0, "gluc_n": 614.0, "aet_n": 2522.0, "prot_r": 161.0, "lip_r": 773.0, "gluc_r": 1496.0, "aet_r": 2430.0, "det_r": 2042.72, "det_n": 1862.48, "cluster": 3}, {"id": 64, "sexe": "homme", "age": 26.0, "imc": 23.0, "prot_n": 358.0, "lip_n": 351.0, "gluc_n": 1344.0, "aet_n": 2053.0, "prot_r": 533.0, "lip_r": 1159.0, "gluc_r": 1006.0, "aet_r": 2698.0, "det_r": 3001.01, "det_n": 2736.22, "cluster": 1}, {"id": 65, "sexe": "femme", "age": 21.0, "imc": 30.0, "prot_n": 162.0, "lip_n": 317.0, "gluc_n": 1761.0, "aet_n": 2240.0, "prot_r": 215.0, "lip_r": 1137.0, "gluc_r": 459.0, "aet_r": 1811.0, "det_r": 2692.46, "det_n": 2454.89, "cluster": 1}, {"id": 66, "sexe": "homme", "age": 25.0, "imc": 18.0, "prot_n": 513.0, "lip_n": 608.0, "gluc_n": 803.0, "aet_n": 1924.0, "prot_r": 490.0, "lip_r": 1282.0, "gluc_r": 1203.0, "aet_r": 2975.0, "det_r": 2402.78, "det_n": 2190.77, "cluster": 3}, {"id": 67, "sexe": "homme", "age": 19.0, "imc": 28.0, "prot_n": 427.0, "lip_n": 1067.0, "gluc_n": 365.0, "aet_n": 1859.0, "prot_r": 253.0, "lip_r": 863.0, "gluc_r": 1112.0, "aet_r": 2228.0, "det_r": 2922.98, "det_n": 2665.07, "cluster": 1}, {"id": 68, "sexe": "femme", "age": 23.0, "imc": 27.0, "prot_n": 209.0, "lip_n": 1264.0, "gluc_n": 1490.0, "aet_n": 2963.0, "prot_r": 233.0, "lip_r": 603.0, "gluc_r": 1065.0, "aet_r": 1901.0, "det_r": 2817.41, "det_n": 2568.82, "cluster": 1}, {"id": 69, "sexe": "femme", "age": 19.0, "imc": 37.0, "prot_n": 368.0, "lip_n": 1123.0, "gluc_n": 641.0, "aet_n": 2132.0, "prot_r": 355.0, "lip_r": 995.0, "gluc_r": 425.0, "aet_r": 1775.0, "det_r": 3042.32, "det_n": 2773.88, "cluster": 1}, {"id": 70, "sexe": "femme", "age": 27.0, "imc": 24.0, "prot_n": 417.0, "lip_n": 920.0, "gluc_n": 1423.0, "aet_n": 2760.0, "prot_r": 455.0, "lip_r": 1449.0, "gluc_r": 737.0, "aet_r": 2641.0, "det_r": 2317.61, "det_n": 2113.11, "cluster": 3}, {"id": 71, "sexe": "femme", "age": 25.0, "imc": 24.0, "prot_n": 397.0, "lip_n": 1418.0, "gluc_n": 1293.0, "aet_n": 3108.0, "prot_r": 310.0, "lip_r": 1167.0, "gluc_r": 586.0, "aet_r": 2063.0, "det_r": 2342.6, "det_n": 2135.9, "cluster": 3}, {"id": 72, "sexe": "homme", "age": 20.0, "imc": 20.0, "prot_n": 423.0, "lip_n": 1095.0, "gluc_n": 1331.0, "aet_n": 2849.0, "prot_r": 477.0, "lip_r": 1282.0, "gluc_r": 559.0, "aet_r": 2318.0, "det_r": 2714.9, "det_n": 2475.35, "cluster": 3}, {"id": 73, "sexe": "homme", "age": 21.0, "imc": 24.0, "prot_n": 183.0, "lip_n": 686.0, "gluc_n": 1216.0, "aet_n": 2085.0, "prot_r": 167.0, "lip_r": 789.0, "gluc_r": 638.0, "aet_r": 1594.0, "det_r": 3079.04, "det_n": 2807.36, "cluster": 1}, {"id": 74, "sexe": "homme", "age": 25.0, "imc": 32.0, "prot_n": 240.0, "lip_n": 965.0, "gluc_n": 409.0, "aet_n": 1614.0, "prot_r": 589.0, "lip_r": 587.0, "gluc_r": 708.0, "aet_r": 1884.0, "det_r": 3209.09, "det_n": 2925.94, "cluster": 1}, {"id": 75, "sexe": "femme", "age": 25.0, "imc": 18.0, "prot_n": 397.0, "lip_n": 994.0, "gluc_n": 1169.0, "aet_n": 2560.0, "prot_r": 525.0, "lip_r": 733.0, "gluc_r": 1248.0, "aet_r": 2506.0, "det_r": 2042.72, "det_n": 1862.48, "cluster": 3}, {"id": 76, "sexe": "homme", "age": 26.0, "imc": 30.0, "prot_n": 307.0, "lip_n": 847.0, "gluc_n": 623.0, "aet_n": 1777.0, "prot_r": 260.0, "lip_r": 1218.0, "gluc_r": 1083.0, "aet_r": 2561.0, "det_r": 3105.05, "det_n": 2831.08, "cluster": 1}, {"id": 77, "sexe": "homme", "age": 19.0, "imc": 31.0, "prot_n": 468.0, "lip_n": 469.0, "gluc_n": 372.0, "aet_n": 1309.0, "prot_r": 455.0, "lip_r": 1033.0, "gluc_r": 1054.0, "aet_r": 2542.0, "det_r": 3287.12, "det_n": 2997.08, "cluster": 1}, {"id": 78, "sexe": "homme", "age": 27.0, "imc": 22.0, "prot_n": 212.0, "lip_n": 788.0, "gluc_n": 1763.0, "aet_n": 2763.0, "prot_r": 276.0, "lip_r": 1033.0, "gluc_r": 421.0, "aet_r": 1730.0, "det_r": 2792.93, "det_n": 2546.5, "cluster": 3}, {"id": 79, "sexe": "femme", "age": 25.0, "imc": 28.0, "prot_n": 575.0, "lip_n": 252.0, "gluc_n": 572.0, "aet_n": 1399.0, "prot_r": 206.0, "lip_r": 470.0, "gluc_r": 617.0, "aet_r": 1293.0, "det_r": 2742.44, "det_n": 2500.46, "cluster": 1}, {"id": 80, "sexe": "homme", "age": 24.0, "imc": 30.0, "prot_n": 523.0, "lip_n": 541.0, "gluc_n": 524.0, "aet_n": 1588.0, "prot_r": 515.0, "lip_r": 459.0, "gluc_r": 1792.0, "aet_r": 2766.0, "det_r": 3339.14, "det_n": 3044.51, "cluster": 1}, {"id": 81, "sexe": "femme", "age": 24.0, "imc": 22.0, "prot_n": 151.0, "lip_n": 1225.0, "gluc_n": 653.0, "aet_n": 2029.0, "prot_r": 228.0, "lip_r": 1476.0, "gluc_r": 1382.0, "aet_r": 3086.0, "det_r": 2592.5, "det_n": 2363.75, "cluster": 3}, {"id": 82, "sexe": "femme", "age": 22.0, "imc": 31.0, "prot_n": 312.0, "lip_n": 305.0, "gluc_n": 548.0, "aet_n": 1165.0, "prot_r": 546.0, "lip_r": 1407.0, "gluc_r": 433.0, "aet_r": 2386.0, "det_r": 3017.33, "det_n": 2751.1, "cluster": 1}, {"id": 83, "sexe": "femme", "age": 21.0, "imc": 22.0, "prot_n": 587.0, "lip_n": 512.0, "gluc_n": 1723.0, "aet_n": 2822.0, "prot_r": 483.0, "lip_r": 668.0, "gluc_r": 1085.0, "aet_r": 2236.0, "det_r": 2317.61, "det_n": 2113.11, "cluster": 3}, {"id": 84, "sexe": "homme", "age": 27.0, "imc": 18.0, "prot_n": 582.0, "lip_n": 441.0, "gluc_n": 673.0, "aet_n": 1696.0, "prot_r": 423.0, "lip_r": 1113.0, "gluc_r": 1260.0, "aet_r": 2796.0, "det_r": 2662.88, "det_n": 2427.92, "cluster": 3}, {"id": 85, "sexe": "homme", "age": 19.0, "imc": 23.0, "prot_n": 240.0, "lip_n": 553.0, "gluc_n": 794.0, "aet_n": 1587.0, "prot_r": 299.0, "lip_r": 270.0, "gluc_r": 573.0, "aet_r": 1142.0, "det_r": 2584.85, "det_n": 2356.78, "cluster": 2}, {"id": 86, "sexe": "homme", "age": 19.0, "imc": 33.0, "prot_n": 579.0, "lip_n": 1022.0, "gluc_n": 1276.0, "aet_n": 2877.0, "prot_r": 511.0, "lip_r": 861.0, "gluc_r": 1292.0, "aet_r": 2664.0, "det_r": 3521.21, "det_n": 3210.52, "cluster": 1}, {"id": 87, "sexe": "homme", "age": 23.0, "imc": 32.0, "prot_n": 570.0, "lip_n": 1089.0, "gluc_n": 482.0, "aet_n": 2141.0, "prot_r": 217.0, "lip_r": 532.0, "gluc_r": 817.0, "aet_r": 1566.0, "det_r": 3287.12, "det_n": 2997.08, "cluster": 1}, {"id": 88, "sexe": "femme", "age": 25.0, "imc": 30.0, "prot_n": 397.0, "lip_n": 1004.0, "gluc_n": 900.0, "aet_n": 2301.0, "prot_r": 549.0, "lip_r": 700.0, "gluc_r": 1531.0, "aet_r": 2780.0, "det_r": 2817.41, "det_n": 2568.82, "cluster": 1}];
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const C = {
+  red: '#ef4444', blue: '#3b82f6', green: '#10b981', amber: '#f59e0b',
+  pink: '#ec4899', gray: '#9ca3af', teal: '#14b8a6'
+};
+const gridColor = 'rgba(0,0,0,0.05)';
+const textColor = '#9ca3af';
+const opts = (extra={}) => ({responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, ...extra});
+
+// IMC Pie
+new Chart(document.getElementById('imcPie'), {
+  type:'doughnut',
+  data:{labels:['Normal','Obésité','Surpoids','Insuffisance'],
+    datasets:[{data:[47,18,16,7],backgroundColor:[C.green,C.red,C.amber,C.blue],borderWidth:3,borderColor:'#fff'}]},
+  options:{...opts(), cutout:'60%'}
+});
+
+// Sexe Bar
+new Chart(document.getElementById('sexeBar'), {
+  type:'bar', data:{labels:['Homme','Femme'],
+    datasets:[{data:[25.1,24.2],backgroundColor:[C.blue,C.pink],borderRadius:6}]},
+  options:{...opts(), indexAxis:'y', scales:{
+    x:{min:22,max:27,grid:{color:gridColor},ticks:{color:textColor,font:{size:11}}},
+    y:{grid:{display:false},ticks:{color:textColor,font:{size:12}}}}}
+});
+
+// Age Bar
+const ageCounts = {};
+DATA.forEach(d => { const a = d.age; ageCounts[a] = (ageCounts[a]||0)+1; });
+const ageLabels = Object.keys(ageCounts).sort((a,b)=>a-b);
+new Chart(document.getElementById('ageBar'), {
+  type:'bar', data:{labels:ageLabels,
+    datasets:[{data:ageLabels.map(a=>ageCounts[a]),backgroundColor:C.blue+'99',borderRadius:4}]},
+  options:{...opts(), scales:{
+    x:{grid:{display:false},ticks:{color:textColor,font:{size:10}}},
+    y:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10}}}}}
+});
+
+// Scatter
+const clColors = {1:C.red,2:C.blue,3:C.green};
+new Chart(document.getElementById('scatterChart'), {
+  type:'scatter',
+  data:{datasets:[1,2,3].map(c=>({
+    label:'C'+c, data:DATA.filter(d=>d.cluster===c).map(d=>({x:d.aet_n,y:d.imc})),
+    backgroundColor:clColors[c]+'BB', pointRadius:6
+  }))},
+  options:{...opts(), scales:{
+    x:{min:400,max:5100,title:{display:true,text:'AET normal (kcal)',color:textColor,font:{size:11}},grid:{color:gridColor},ticks:{color:textColor,font:{size:10}}},
+    y:{min:14,max:40,title:{display:true,text:'IMC',color:textColor,font:{size:11}},grid:{color:gridColor},ticks:{color:textColor,font:{size:10}}}}}
+});
+
+// Cluster Compare
+new Chart(document.getElementById('clusterCompare'), {
+  type:'bar',
+  data:{labels:['Cluster 1','Cluster 2','Cluster 3'],
+    datasets:[
+      {label:'Normal',data:[1945,1540,2545],backgroundColor:C.blue,borderRadius:4},
+      {label:'Ramadan',data:[2111,1541,2800],backgroundColor:C.green,borderRadius:4}
+    ]},
+  options:{...opts(), scales:{
+    x:{grid:{display:false},ticks:{color:textColor,font:{size:11}}},
+    y:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10},callback:v=>v+' kcal'}}}}
+});
+
+// Macro Bar
+new Chart(document.getElementById('macroBar'), {
+  type:'bar',
+  data:{labels:['Protéines','Lipides','Glucides'],
+    datasets:[
+      {label:'Normal',data:[313,736,918],backgroundColor:C.blue,borderRadius:4},
+      {label:'Ramadan',data:[354,789,952],backgroundColor:C.green,borderRadius:4}
+    ]},
+  options:{...opts(), scales:{
+    x:{grid:{display:false},ticks:{color:textColor,font:{size:11}}},
+    y:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10},callback:v=>v+' kcal'}}}}
+});
+
+// Macro Pie
+new Chart(document.getElementById('macroPie'), {
+  type:'doughnut',
+  data:{labels:['Protéines','Lipides','Glucides'],
+    datasets:[{data:[313,736,918],backgroundColor:[C.blue,C.amber,C.green],borderWidth:3,borderColor:'#fff'}]},
+  options:{...opts(), cutout:'55%'}
+});
+
+// AET vs DET
+new Chart(document.getElementById('aetDetBar'), {
+  type:'bar',
+  data:{labels:['Homme — AET','Homme — DET','Femme — AET','Femme — DET'],
+    datasets:[{data:[2099,2692,1937,2243],backgroundColor:[C.blue,C.teal,C.pink,C.amber],borderRadius:6}]},
+  options:{...opts(), scales:{
+    x:{grid:{display:false},ticks:{color:textColor,font:{size:10}}},
+    y:{grid:{color:gridColor},ticks:{color:textColor,font:{size:10},callback:v=>v+' kcal'}}}}
+});
+</script>
+</body>
+</html>
